@@ -72,6 +72,9 @@ local BINDINGS = {
     -- Kept (not in new colemak map but no conflict).
     KRToggleStatus    = { key = "S", event = "ToggleFooterMode" },
     KRToggleBookmk    = { key = "B", event = "ToggleBookmark" },
+    -- Screenshot — saved to ~/.config/koreader/screenshots/.
+    KRScreenshot      = { key = "Print", event = "Screenshot" },
+    KRScreenshotAlt   = { key = "F12",   event = "Screenshot" },
 }
 
 -- Keys to silently suppress (return true without firing any event).
