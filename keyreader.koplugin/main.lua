@@ -62,6 +62,12 @@ function Keyreader:init()
         self.ui.highlight.key_events.StartHighlightIndicator = nil
     end
 
+    -- Disable built-in screenshot key binding (Print / F22 / F12).
+    -- ReaderScreenshot registers Screenshot on its own key_events; same pattern.
+    if self.ui and self.ui.screenshot and self.ui.screenshot.key_events then
+        self.ui.screenshot.key_events.Screenshot = nil
+    end
+
     -- Visel, Hilite and WordSearch are reader-only (CRengine rolling documents only).
     -- Skip in FileManager and PDF/MuPDF to avoid registering dead key handlers.
     -- Each :new{} is wrapped in pcall so a crash in one sub-controller doesn't
