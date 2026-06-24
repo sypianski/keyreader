@@ -1,4 +1,4 @@
-# koreader-keyreader
+# keyreader.koplugin
 
 A [KOReader](https://github.com/koreader/koreader) plugin that turns an external physical keyboard into a first-class input device. Five things in one plugin:
 
