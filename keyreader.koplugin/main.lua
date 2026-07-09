@@ -24,6 +24,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local UIManager       = require("ui/uimanager")
 local logger          = require("logger")
 local _               = require("gettext")
+local Pluginaro       = require("pluginaro")
 
 local Keyreader = WidgetContainer:extend{
     name        = "keyreader",
@@ -293,6 +294,24 @@ function Keyreader:addToMainMenu(menu_items)
             end
         end
     end
+
+    -- Merge extension rows for keyreader itself and visel (which has no own
+    -- top-level menu entry). Visel rows are prefixed "visel: " so the user
+    -- can tell whose toggle it is.
+    local ext_rows = {}
+    for _, row in ipairs(Pluginaro.build_ext_menu("keyreader")) do
+        ext_rows[#ext_rows + 1] = row
+    end
+    for _, row in ipairs(Pluginaro.build_ext_menu("visel", "visel: ")) do
+        ext_rows[#ext_rows + 1] = row
+    end
+    if #ext_rows > 0 then
+        table.insert(sub_items, {
+            text = _("Rozszerzenia"),
+            sub_item_table = ext_rows,
+        })
+    end
+
     if #sub_items > 0 then
         menu_items.keyreader = {
             text = _("Keyreader"),
