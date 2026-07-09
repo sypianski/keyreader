@@ -82,6 +82,31 @@ function Visel:init()
     if self.ui and self.ui.active_widgets then
         table.insert(self.ui.active_widgets, 1, self)
     end
+    -- Integration A (pluginaro): expose visel's selection controls so kopad
+    -- can steer the overlay with the gamepad, gated by the opt-in toggle
+    -- `visel.ext.kopad.gamepad_select` (call_provided checks it per event).
+    -- Providing without kopad installed is harmless — nobody ever calls.
+    -- The mapped handlers are the exact same ones the keyboard paths use,
+    -- so RTL / word-mode / word-walk branching comes for free.
+    Pluginaro.provide("visel", "kopad", "gamepad_select", {
+        is_active = function()
+            return self.active_overlay ~= nil
+        end,
+        move = function(dir)                     -- d-pad / L-stick ←→
+            if not self.active_overlay then return false end
+            if dir and dir < 0 then return self:onViselMovePrev() end
+            return self:onViselMoveNext()
+        end,
+        extend = function(dir)                   -- RB extend / LB trim
+            if not self.active_overlay then return false end
+            if dir and dir < 0 then return self:onViselTrim() end
+            return self:onViselExtend()
+        end,
+        close = function()                       -- B
+            if not self.active_overlay then return false end
+            return self:onViselEsc()
+        end,
+    })
 end
 
 ----------------------------------------------------------------------
