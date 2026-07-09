@@ -39,6 +39,7 @@ local UIManager      = require("ui/uimanager")
 local logger         = require("logger")
 local _              = require("gettext")
 
+local Pluginaro    = require("pluginaro")
 local ViselOverlay = require("visel.overlay")
 
 local Visel = InputContainer:extend{
@@ -134,6 +135,11 @@ function Visel:onViselSpace()
         self:_close_overlay()
         return true
     end
+    -- Opening guard only: stand down when a modal (Menu/dialog) or a text
+    -- input owns the keyboard, so Space doesn't pop the overlay over a menu.
+    -- (The overlay's own in-visel keys are untouched — they only fire while
+    -- the overlay is top-of-stack.)
+    if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
     if self.ui._kokb_overlay then return false end
     return self:onViselOpen()
 end
@@ -278,6 +284,10 @@ end
 
 function Visel:onViselWord()
     if not self.active_overlay then
+        -- Opening from reader context (no overlay yet) → same modal/input
+        -- guard as Space. Once the overlay is up, W is an in-visel key and
+        -- is handled by the branches below without a guard.
+        if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
         if self.ui._kokb_overlay then return true end
         if not self.ui or not self.ui.document then return true end
         if not self.ui.rolling then
@@ -354,7 +364,9 @@ function Visel:onViselPageFlash()
         ov:_refresh()
         return true
     end
-    -- No overlay → open directly in page-flash mode
+    -- No overlay → open directly in page-flash mode. Opening guard, same
+    -- as Space / W: don't pop visel over a modal or into a focused input.
+    if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
     if self.ui._kokb_overlay then return true end
     if not self.ui or not self.ui.document then return true end
     if not self.ui.rolling then

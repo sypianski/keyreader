@@ -32,6 +32,7 @@ local T               = require("ffi/util").template
 local Screen          = Device.screen
 
 local WordSource = require("paginmapo")
+local Pluginaro  = require("pluginaro")
 
 local SELECTED_PREFIX   = "▶ "
 local UNSELECTED_PREFIX = "  "
@@ -433,25 +434,12 @@ local WordSearch = InputContainer:extend{
     name = "keyreader_wordsearch",
 }
 
-local function input_is_active()
-    local stack = UIManager._window_stack
-    if not stack or #stack == 0 then return false end
-    local function has_input(widget, seen)
-        if not widget or type(widget) ~= "table" then return false end
-        seen = seen or {}
-        if seen[widget] then return false end
-        seen[widget] = true
-        if widget.focused and widget.charlist then return true end
-        for _, c in ipairs(widget) do
-            if has_input(c, seen) then return true end
-        end
-        return false
-    end
-    return has_input(stack[#stack].widget)
-end
-
+-- Guard the opening key (D): stand down when a modal owns the keyboard or
+-- a text input is focused. The dialog's own internal keys (arrows, filter
+-- typing, Enter, Esc) stay live because they only fire while the
+-- WordSearchWidget is itself top-of-stack.
 function WordSearch:onShowWordSearch()
-    if input_is_active() then return false end
+    if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
     if not (self.ui and self.ui.document and self.ui.rolling) then return false end
 
     local screen_h = Screen:getHeight()
