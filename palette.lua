@@ -25,6 +25,7 @@ local VerticalGroup     = require("ui/widget/verticalgroup")
 local VerticalSpan      = require("ui/widget/verticalspan")
 local InputContainer    = require("ui/widget/container/inputcontainer")
 local logger            = require("logger")
+local Pluginaro         = require("pluginaro")
 local _                 = require("gettext")
 local T                 = require("ffi/util").template
 local Screen            = Device.screen
@@ -611,29 +612,13 @@ local Palette = InputContainer:extend{
     name = "keyreader_palette",
 }
 
--- True when the topmost UI widget contains a focused InputText. Used to
--- let the P key flow into the palette's own input once it's open, instead
--- of re-triggering the global handler.
-local function has_focused_input(widget, seen)
-    if not widget or type(widget) ~= "table" then return false end
-    seen = seen or {}
-    if seen[widget] then return false end
-    seen[widget] = true
-    if widget.focused and widget.charlist then return true end
-    for _, child in ipairs(widget) do
-        if has_focused_input(child, seen) then return true end
-    end
-    return false
-end
-
-local function input_is_active()
-    local stack = UIManager._window_stack
-    if not stack or #stack == 0 then return false end
-    return has_focused_input(stack[#stack].widget)
-end
-
+-- Modal + focused-input arbitration lives in the shared pluginaro library
+-- (see lib/pluginaro.lua). The O opener stands down while a modal owns the
+-- keyboard or a text input is focused (so the key flows into the palette's
+-- own input once it's open); the palette's internal keys stay live because
+-- they only fire while the palette widget is top-of-stack.
 function Palette:onShowCommandPalette()
-    if input_is_active() then return false end
+    if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
     if not (self.ui and self.ui.menu) then return false end
 
     local items, err = build_items(self.ui)

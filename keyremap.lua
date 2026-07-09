@@ -25,27 +25,12 @@ local Event          = require("ui/event")
 local InfoMessage    = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager      = require("ui/uimanager")
+local Pluginaro      = require("pluginaro")
 
-local function has_focused_input(widget, seen)
-    if not widget or type(widget) ~= "table" then return false end
-    seen = seen or {}
-    if seen[widget] then return false end
-    seen[widget] = true
-    if widget.focused and widget.charlist then
-        -- InputText sets `focused = true` and has a `charlist` buffer
-        return true
-    end
-    for _, child in ipairs(widget) do
-        if has_focused_input(child, seen) then return true end
-    end
-    return false
-end
-
-local function input_is_active()
-    local stack = UIManager._window_stack
-    if not stack or #stack == 0 then return false end
-    return has_focused_input(stack[#stack].widget)
-end
+-- Modal + focused-input arbitration now lives in the shared pluginaro
+-- library (see lib/pluginaro.lua). `input_is_active` keeps the local name
+-- for readability at the call sites below.
+local input_is_active = Pluginaro.input_is_active
 
 
 local KeyRemap = InputContainer:extend{
@@ -102,7 +87,14 @@ end
 
 local function make_handler(name)
     return function(self)
-        if input_is_active() then return false end
+        -- Stand down while a modal (Menu/dialog) or a focused text input
+        -- owns the keyboard — the keystroke flows on to the modal/editor.
+        -- The page-turn bindings (T/A/.//,) still page menus: menupage
+        -- adds ./, to the Menu's own key_events, which UIManager consults
+        -- on the top-of-stack widget BEFORE reaching active_widgets, so
+        -- the menu consumes them first and this guard only silences the
+        -- duplicate reader-level page turn underneath.
+        if Pluginaro.is_modal_active() or input_is_active() then return false end
         local b = BINDINGS[name]
         self.ui:handleEvent(Event:new(b.event, b.args))
         return true
@@ -115,19 +107,19 @@ end
 
 for _, key in ipairs(SUPPRESS) do
     KeyRemap["onKRSuppress_" .. key] = function(self)
-        if input_is_active() then return false end
+        if Pluginaro.is_modal_active() or input_is_active() then return false end
         return true
     end
 end
 
 function KeyRemap:onKRFontIncrease()
-    if input_is_active() then return false end
+    if Pluginaro.is_modal_active() or input_is_active() then return false end
     self.ui:handleEvent(Event:new("ChangeSize", 1))
     return true
 end
 
 function KeyRemap:onKRFontDecrease()
-    if input_is_active() then return false end
+    if Pluginaro.is_modal_active() or input_is_active() then return false end
     self.ui:handleEvent(Event:new("ChangeSize", -1))
     return true
 end
@@ -147,7 +139,7 @@ Z       config      M       book map
 O   palette    D   search    Space   visel]]
 
 function KeyRemap:onKRShowHints()
-    if input_is_active() then return false end
+    if Pluginaro.is_modal_active() or input_is_active() then return false end
     UIManager:show(InfoMessage:new{ text = HINT_TEXT })
     return true
 end
