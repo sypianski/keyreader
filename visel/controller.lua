@@ -474,6 +474,96 @@ function Visel:onViselNote()
 end
 
 ----------------------------------------------------------------------
+-- Integration C (pluginaro): jump to marjenoti margin notes (key N)
+--
+-- Reverse data direction vs Integration A: here the HOST (visel) owns the
+-- key event and the PROVIDER (marjenoti) owns the data. The registration
+-- itself carries the implementation — marjenoti stores `get_targets` in
+-- its register() opts and we read it lazily from the registry, so no
+-- provide/call_provided round-trip is needed.
+--
+-- Gating: toggle `visel.ext.marjenoti.note_jump` ON + registration present
+-- + overlay in "picking" sentence mode. When active, N is repurposed: it
+-- SHADOWS the default sentence-mode add-note action (a page without note
+-- targets makes N a quiet no-op, not add-note). Toggle OFF or marjenoti
+-- absent → returns false and N keeps its historical add-note meaning.
+----------------------------------------------------------------------
+
+function Visel:_note_jump()
+    if not Pluginaro.is_enabled("visel", "marjenoti", "note_jump") then
+        return false
+    end
+    local reg
+    for _, e in ipairs(Pluginaro.list_for("visel")) do
+        if e.provider == "marjenoti" and e.id == "note_jump" then
+            reg = e; break
+        end
+    end
+    if not reg or type(reg.get_targets) ~= "function" then return false end
+    local ov = self.active_overlay
+    if not ov or ov.state ~= "picking" then return false end
+    if not ov.items or #ov.items == 0 then return true end
+    local doc = self.ui and self.ui.document
+    if not doc or not doc.compareXPointers then return true end
+
+    local ok, targets = pcall(reg.get_targets, { ui = self.ui, doc = doc })
+    if not ok or type(targets) ~= "table" or #targets == 0 then
+        -- Toggle is ON: consume N even when there is nothing to jump to.
+        return true
+    end
+
+    -- compareXPointers sign convention is not relied upon: calibrate it
+    -- against two positions whose document order we already know
+    -- (paginmapo returns sentences in reading order). After calibration
+    -- cmp(a, b) > 0 ⇔ a precedes b, 0 ⇔ equal, < 0 ⇔ a follows b.
+    local dir = 1
+    if #ov.items >= 2 then
+        local okc, c = pcall(doc.compareXPointers, doc,
+                             ov.items[1].xp0, ov.items[#ov.items].xp0)
+        if okc and type(c) == "number" and c < 0 then dir = -1 end
+    end
+    local function cmp(a, b)
+        local okc, c = pcall(doc.compareXPointers, doc, a, b)
+        if not okc or type(c) ~= "number" then return nil end
+        return c * dir
+    end
+
+    -- Map each target xp to a sentence index: the first sentence whose end
+    -- is at-or-after the target. That is the containing sentence for
+    -- targets starting on this page, and the first visible sentence for
+    -- highlights spilling over from the previous page.
+    local seen, sent_idxs = {}, {}
+    for _, xp in ipairs(targets) do
+        for si, sent in ipairs(ov.items) do
+            local c1 = cmp(xp, sent.xp1)
+            if c1 and c1 >= 0 then
+                if not seen[si] then
+                    seen[si] = true
+                    sent_idxs[#sent_idxs + 1] = si
+                end
+                break
+            end
+        end
+    end
+    if #sent_idxs == 0 then return true end
+    table.sort(sent_idxs)
+
+    -- Next target after the current selection; wrap-around to the first.
+    local cur = 0
+    if ov.focus == "sent" and ov.head > 0 then
+        cur = math.max(ov.head, ov.tail)
+    end
+    local nxt
+    for _, si in ipairs(sent_idxs) do
+        if si > cur then nxt = si; break end
+    end
+    nxt = nxt or sent_idxs[1]
+    ov:_focus_sent(nxt)
+    ov:_refresh()
+    return true
+end
+
+----------------------------------------------------------------------
 -- Digit jump (generated handlers for 0-9)
 ----------------------------------------------------------------------
 
@@ -566,7 +656,11 @@ do
                 if ch == "T" then return self:onViselExtend() end
                 if ch == "A" then return self:onViselTrim() end
                 -- N: note on focused highlight, or highlight+note on selection.
+                -- With the pluginaro toggle `visel.ext.marjenoti.note_jump`
+                -- ON, N instead jumps to the next marjenoti-annotated
+                -- sentence on the page (shadows add-note — see _note_jump).
                 if ch == "N" then
+                    if self:_note_jump() then return true end
                     if ov.hl_cur > 0 then
                         ov:_do_hl_note(self); return true
                     end
