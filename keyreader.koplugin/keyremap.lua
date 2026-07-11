@@ -57,6 +57,11 @@ local BINDINGS = {
     -- Kept (not in new colemak map but no conflict).
     KRToggleStatus    = { key = "S", event = "ToggleFooterMode" },
     KRToggleBookmk    = { key = "B", event = "ToggleBookmark" },
+    -- Screenshot — saved to ~/.config/koreader/screenshots/.
+    -- F22 is the Klavari Corne base key 11 (outer top-right), see ~/utensili/revklavaro/mappings.json.
+    KRScreenshot      = { key = "Print", event = "Screenshot" },
+    KRScreenshotAlt   = { key = "F12",   event = "Screenshot" },
+    KRScreenshotCorne = { key = "F22",   event = "Screenshot" },
 }
 
 -- Keys to silently suppress (return true without firing any event).
