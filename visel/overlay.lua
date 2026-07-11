@@ -1700,10 +1700,6 @@ function ViselOverlay:_do_ai()
     if not s then self:_msg("nothing selected"); return end
     local text = util.cleanupSelectedText(s.text)
     if text == "" then self:_msg("nothing selected"); return end
-    local assistant = self.ui and self.ui.assistant
-    if not assistant or not assistant.querier then self:_msg("AI assistant not available"); return end
-    local ok_v, ChatGPTViewer = pcall(require, "assistant_viewer")
-    if not ok_v then self:_msg("AI assistant not available"); return end
 
     -- Use raw_words (word-boundary xpointers, already collected at overlay init)
     -- to get the full visible page text.
@@ -1716,7 +1712,8 @@ function ViselOverlay:_do_ai()
         if ok_p and p and p ~= "" then passage = p end
     end
 
-    local lang = assistant.ui_language or "English"
+    local assistant = self.ui and self.ui.assistant
+    local lang = (assistant and assistant.ui_language) or "English"
     local messages = {
         {
             role    = "system",
@@ -1729,24 +1726,8 @@ function ViselOverlay:_do_ai()
         },
     }
 
-    -- querier:query uses coroutine.yield internally (streaming mode) so it must
-    -- run inside a Trapper:wrap coroutine — same pattern as every other AI call
-    -- in assistant/main.lua.  Capture ui before the overlay is closed.
-    local ui = self.ui
-    local NetworkMgr = require("ui/network/manager")
-    local Trapper    = require("ui/trapper")
-    NetworkMgr:runWhenOnline(function()
-        Trapper:wrap(function()
-            local ret, err = assistant.querier:query(messages, _("Looking up…"))
-            if err then assistant.querier:showError(err); return end
-            UIManager:show(ChatGPTViewer:new{
-                assistant = assistant,
-                ui        = ui,
-                title     = _("AI"),
-                text      = (ret or ""),
-            })
-        end)
-    end)
+    -- Own transport when configured, assistant.koplugin as fallback (see lib/llm.lua).
+    require("llm").ask(self.ui, messages, { title = _("AI") })
 end
 
 function ViselOverlay:_msg(text)

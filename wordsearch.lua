@@ -348,22 +348,13 @@ end
 
 function WordSearchWidget:_lookup_ai(w)
     UIManager:close(self)
-    local assistant = self.ui and self.ui.assistant
-    if not assistant or not assistant.querier then
-        UIManager:show(InfoMessage:new{ text = _("AI assistant not available.") })
-        return
-    end
-    local ok_v, ChatGPTViewer = pcall(require, "assistant_viewer")
-    if not ok_v then
-        UIManager:show(InfoMessage:new{ text = _("AI assistant not available.") })
-        return
-    end
+    local ui = self.ui
 
     -- Collect word-boundary xpointers for all visible page words.
     -- Both endpoints come from the same CRengine word-navigation API so
     -- getTextFromXPointers accepts them. Never mix with getXPointer() which
     -- returns a scroll-marker xpointer of a different internal type.
-    local doc = self.ui and self.ui.document
+    local doc = ui and ui.document
     local passage = w.text
     if doc and not doc.info.has_pages then
         local sh = Screen:getHeight()
@@ -388,7 +379,8 @@ function WordSearchWidget:_lookup_ai(w)
         end
     end
 
-    local lang = assistant.ui_language or "English"
+    local assistant = ui and ui.assistant
+    local lang = (assistant and assistant.ui_language) or "English"
     local messages = {
         {
             role    = "system",
@@ -403,14 +395,11 @@ function WordSearchWidget:_lookup_ai(w)
         },
     }
 
-    local ret, err = assistant.querier:query(messages, _("Looking up…"))
-    if err then assistant.querier:showError(err); return end
-
-    UIManager:show(ChatGPTViewer:new{
-        assistant = assistant,
-        ui        = self.ui,
-        title     = _("Dictionary (AI)"),
-        text      = "**" .. w.text .. "**\n\n" .. (ret or ""),
+    -- Own transport when configured, assistant.koplugin as fallback (see lib/llm.lua).
+    require("llm").ask(ui, messages, {
+        title    = _("Dictionary (AI)"),
+        format   = function(ret) return "**" .. w.text .. "**\n\n" .. (ret or "") end,
+        err_msg  = _("AI assistant not available."),
     })
 end
 
