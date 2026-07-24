@@ -31,15 +31,20 @@ local FLASH_NUM_FACE = require("ui/font"):getFace("infofont", 9)
 local FLASH_BUF_FACE = require("ui/font"):getFace("infofont", 20)
 
 -- Label letters MUST exclude any key bound to a Visel sentence-mode action,
--- else the action fires before the label-jump dispatch.  Currently in Visel:
+-- else the action fires before the label-jump dispatch.  Currently in Visel
+-- (controller.lua sentence-mode branches):
 --   F=highlight  D=dict  E=AI  C=yank  Y=yank  V=vortuyo  N=note
 --   T=extend    A=trim   X=delete-hl  W=word-mode  I=page-flash
+-- Reserved set: A C D E F I N T V W X Y — exactly 14 letters remain free:
+-- B G H J K L M O P Q R S U Z.  Both orders below are permutations of that
+-- same free set (keep them in sync with the controller's action branches).
 -- Colemak order leads with the left hand (one-hand reading) — safe left
--- letters first, then safe right letters.  W and I are excluded
--- (W=word-mode, I=page-flash); R and J are free.
+-- letters first, then safe right letters.
+-- QWERTY order leads with the home row (S J K L H G), then the top row
+-- (R U O P), then bottom row (B M) and the pinky leftovers (Z Q).
 local LABEL_ORDERS = {
     colemak = "rsqpgzbhjlukmo",
-    qwerty  = "asdfhjklertuiopzcvbnm",
+    qwerty  = "sjklhgruopbmzq",
 }
 
 local ViselOverlay = InputContainer:extend{
@@ -318,6 +323,11 @@ function ViselOverlay:_draw_labels(bb, ox, oy)
             local lbl
             if self.label_style == "letters" then
                 lbl = (letters:sub(i, i) or ""):upper()
+                -- Known limitation: with letter labels, sentences beyond
+                -- #letters (14) fall back to a numeric label that is only
+                -- visual — digits in sentence mode select highlights (see
+                -- _num_input), so these overflow sentences can't be jumped
+                -- to by label; reach them with arrows/Tab instead.
                 if lbl == "" then lbl = tostring(i) end
             else
                 lbl = (#self.items > 9 and i < 10) and ("0" .. i) or tostring(i)

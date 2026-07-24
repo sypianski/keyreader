@@ -1,19 +1,20 @@
 --[[
 Hilite — keyboard-driven highlight selector for KOReader.
 
-Press Z to open an overlay showing all highlights on the current page,
-numbered in the left margin (same style as visel sentence labels).
+No dedicated opening key (every safe letter is taken by keyremap globals
+or visel actions): open it from the menu — Keyreader → Hilite →
+Select highlight. The overlay shows all highlights on the current page,
+numbered in the right margin (same style as visel sentence labels).
 Navigate between them with ←/→ or Tab/Shift+Tab, then act.
 
-Keys:
-  Z                    open / close
+Keys (while the overlay is open):
   → / ←  Tab / S+Tab  next / previous highlight (wraps)
   0-9                  jump to numbered highlight
-  Return               view note and text excerpt
+  Return / Enter       view note and text excerpt
   N                    edit note
   D                    delete highlight
   Y                    copy text to clipboard
-  Esc / Back           close
+  Space / Esc / Back   close
 ]]
 
 local Blitbuffer     = require("ffi/blitbuffer")
@@ -351,7 +352,10 @@ function Hilite:init()
         HiliteSpace    = { { " " } },
         HiliteMoveNext = { { "Tab" }, { "Right" } },
         HiliteMovePrev = { { "Shift", "Tab" }, { "Left" } },
-        HiliteConfirm  = { { "Return" }, { "Enter" } },
+        -- SDL emits keycode 13 (Enter) as the key name "Press", not
+        -- "Return"/"Enter" (see overlay.lua and visel controller.lua's
+        -- ViselConfirm) — bind all three or Enter is dead on desktop.
+        HiliteConfirm  = { { "Return" }, { "Enter" }, { "Press" } },
         HiliteEsc      = { { "Esc" } },
         HiliteBack     = { { "Back" } },
         HiliteN        = { { "N" } },
@@ -503,7 +507,7 @@ function Hilite:getMenuItems()
             text = _("Hilite"),
             sub_item_table = {
                 {
-                    text     = _("Select highlight  [Z]"),
+                    text     = _("Select highlight"),
                     callback = function() self:onHiliteOpen() end,
                 },
             },

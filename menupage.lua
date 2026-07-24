@@ -892,17 +892,19 @@ function M.install()
 
     -- Upstream's 14-rows-per-page default leaves a lot of empty
     -- vertical real-estate. 18 packs the rows more densely without
-    -- shrinking the font. New installs pick this up automatically;
-    -- existing installs that still carry the upstream 14 are migrated
-    -- once (guarded by `_kr_toc_per_page_migrated` so the user can
-    -- later choose 14 explicitly without us undoing it).
+    -- shrinking the font. Class-field override only: non-persistent
+    -- (gone on uninstall) and an explicit user choice saved in
+    -- G_reader_settings ("toc_items_per_page", ToC → items per page)
+    -- always wins over the default.
+    --
+    -- Older keyreader builds also migrated a saved 14 → 18 by writing
+    -- directly into G_reader_settings (guarded by a
+    -- "_kr_toc_per_page_migrated" flag). That silently and permanently
+    -- rewrote a user preference, so the migration is gone; anyone it
+    -- touched can restore their value via ToC settings → items per page.
+    -- Drop our stale guard flag from the user's settings while at it.
     ReaderToc.toc_items_per_page_default = 18
-    if not G_reader_settings:isTrue("_kr_toc_per_page_migrated") then
-        if G_reader_settings:readSetting("toc_items_per_page") == 14 then
-            G_reader_settings:saveSetting("toc_items_per_page", 18)
-        end
-        G_reader_settings:saveSetting("_kr_toc_per_page_migrated", true)
-    end
+    G_reader_settings:delSetting("_kr_toc_per_page_migrated")
 
     -- Default mode is "hidden": dot leaders and page numbers add
     -- visual clutter to the chapter list without earning their keep
@@ -1266,24 +1268,14 @@ function M.install()
         logger.info("menupage: ListMenuItem class patched")
     end
 
-    -- Strip the "epub · 5.2 MB" line from each row's right column,
-    -- leaving only the reading-progress line. Coverbrowser already has
-    -- a built-in `hide_file_info` BookInfoManager setting (listmenu.lua
-    -- :367) that conditionally omits the wfileinfo TextWidget; we just
-    -- flip it on once at install. Reversible via CoverBrowser settings.
-    --
-    -- The progress percentage itself reflects whatever ReaderHandMade /
-    -- textolimiti flow_points were active at last close, since
-    -- percent_finished is saved against visible (un-hidden) pages.
-    local ok_bim, BookInfoManager = pcall(require, "bookinfomanager")
-    if ok_bim and type(BookInfoManager) == "table"
-            and type(BookInfoManager.saveSetting) == "function"
-            and type(BookInfoManager.getSetting) == "function"
-            and not BookInfoManager:getSetting("hide_file_info") then
-        BookInfoManager:saveSetting("hide_file_info", true)
-        logger.info("menupage: enabled BookInfoManager hide_file_info")
-    end
-
+    -- NOTE (removed behaviour): older keyreader builds silently flipped
+    -- CoverBrowser's persistent `hide_file_info` setting (BookInfoManager)
+    -- to strip the "epub · 5.2 MB" line from each row. That was a pure
+    -- cosmetic-preference write into another plugin's settings that
+    -- survived keyreader's uninstall, so it is gone — menupage's own row
+    -- layout below does not depend on it. Installs it already touched can
+    -- restore the line via the file browser menu → CoverBrowser →
+    -- "Show file properties" (which toggles hide_file_info back off).
     local ok_listmenu, ListMenuMod = pcall(require, "listmenu")
     if ok_listmenu and type(ListMenuMod) == "table"
             and type(ListMenuMod._updateItemsBuildUI) == "function" then

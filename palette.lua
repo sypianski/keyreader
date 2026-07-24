@@ -642,14 +642,14 @@ end
 function Palette:getMenuItems()
     return {
         {
-            text = _("Command palette  [P]"),
+            text = _("Command palette  [O]"),
             callback = function() self:onShowCommandPalette() end,
         },
     }
 end
 
 function Palette:init()
-    -- P opens the palette. The handler returns false when an input field
+    -- O opens the palette. The handler returns false when an input field
     -- is focused (e.g. the palette's own InputText, or any search dialog),
     -- so the keystroke flows through as a normal character.
     self.key_events = {
@@ -659,13 +659,18 @@ function Palette:init()
         table.insert(self.ui.active_widgets, self)
     end
 
-    -- Register as a top-menu entry under "More tools" in both Reader & FM.
-    pcall(function()
-        require("ui/plugin/insert_menu").add("command_palette")
-    end)
+    -- No insert_menu registration: the palette already lives in the
+    -- Keyreader menu (getMenuItems above, collected by main.lua's
+    -- addToMainMenu). A bare insert_menu.add("command_palette") without a
+    -- matching menu_items.command_palette entry only produced a "menu
+    -- item not found" warning in crash.log.
 
     -- Register a Dispatcher action so the user can bind it to any
-    -- gesture / profile via KOReader's standard UI.
+    -- gesture / profile via KOReader's standard UI. The event itself is
+    -- delivered through ReaderUI/FileManager module broadcast — see
+    -- Keyreader:onShowCommandPalette in main.lua, which forwards here
+    -- (this sub-controller sits in active_widgets, which Dispatcher's
+    -- UIManager:sendEvent only reaches after the top widget's handleEvent).
     local ok, Dispatcher = pcall(require, "dispatcher")
     if ok and Dispatcher and Dispatcher.registerAction then
         Dispatcher:registerAction("show_command_palette", {

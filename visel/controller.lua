@@ -729,7 +729,7 @@ function Visel:getMenuItems()
                     text_func = function()
                         return self.label_order == "colemak"
                             and _("Label order: Colemak (rsqpgz…)")
-                            or  _("Label order: QWERTY (asdfjkl…)")
+                            or  _("Label order: QWERTY (sjklhg…)")
                     end,
                     keep_menu_open = true,
                     enabled_func = function()

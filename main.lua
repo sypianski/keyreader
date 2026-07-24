@@ -332,6 +332,20 @@ end
 -- DictButtonsReady fires before button_table is constructed (the event is
 -- dispatched on the line just above `self.button_table = ButtonTable:new{}`
 -- in dictquicklookup.lua), so the override is deferred to the next tick.
+-- Dispatcher action "show_command_palette" (registered in palette.lua) fires
+-- ShowCommandPalette via UIManager:sendEvent, which hands the event to the
+-- top window widget (ReaderUI / FileManager) first. Those broadcast to their
+-- registered modules — and this plugin instance is one (same path that makes
+-- onReaderReady / onDictButtonsReady work) — but NOT to the palette
+-- sub-controller, which only sits in active_widgets. Forward it, so gestures
+-- and profiles bound to "Command palette" actually open the palette.
+function Keyreader:onShowCommandPalette()
+    local palette = self.subs and self.subs.palette
+    if palette and palette.onShowCommandPalette then
+        return palette:onShowCommandPalette()
+    end
+end
+
 function Keyreader:onDictButtonsReady(dict_popup, dict_buttons)
     if not dict_popup or dict_popup._keyreader_tab_hooked then return end
     dict_popup._keyreader_tab_hooked = true
