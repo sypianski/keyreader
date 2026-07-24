@@ -127,7 +127,7 @@ function Visel:onViselOpen()
         self:_close_overlay()
         return true
     end
-    if self.ui._kokb_overlay then return true end
+    if Pluginaro.overlay_active(self.ui) then return true end
     if not self.ui or not self.ui.document then return true end
     if not self.ui.rolling then
         UIManager:show(InfoMessage:new{ text = _("Visel requires an EPUB.") })
@@ -149,7 +149,7 @@ function Visel:onViselOpen()
         return true
     end
     self.active_overlay = ov
-    self.ui._kokb_overlay = "visel"
+    Pluginaro.claim_overlay(self.ui, "visel")
     UIManager:show(ov)
     UIManager:setDirty("all", "ui")
     return true
@@ -165,7 +165,7 @@ function Visel:onViselSpace()
     -- (The overlay's own in-visel keys are untouched — they only fire while
     -- the overlay is top-of-stack.)
     if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
-    if self.ui._kokb_overlay then return false end
+    if Pluginaro.overlay_active(self.ui) then return false end
     return self:onViselOpen()
 end
 
@@ -176,7 +176,9 @@ function Visel:_close_overlay()
         end
         UIManager:close(self.active_overlay)
         self.active_overlay = nil
-        self.ui._kokb_overlay = nil
+        -- Owner-checked release: never drops a claim held by another
+        -- family overlay (hilite / kopad).
+        Pluginaro.release_overlay(self.ui, "visel")
         UIManager:setDirty(self.ui, "ui")
     end
 end
@@ -313,7 +315,7 @@ function Visel:onViselWord()
         -- guard as Space. Once the overlay is up, W is an in-visel key and
         -- is handled by the branches below without a guard.
         if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
-        if self.ui._kokb_overlay then return true end
+        if Pluginaro.overlay_active(self.ui) then return true end
         if not self.ui or not self.ui.document then return true end
         if not self.ui.rolling then
             UIManager:show(InfoMessage:new{ text = _("Visel requires an EPUB.") })
@@ -334,7 +336,7 @@ function Visel:onViselWord()
             return true
         end
         self.active_overlay = ov
-        self.ui._kokb_overlay = "visel"
+        Pluginaro.claim_overlay(self.ui, "visel")
         UIManager:show(ov)
         UIManager:setDirty("all", "ui")
         return true
@@ -392,7 +394,7 @@ function Visel:onViselPageFlash()
     -- No overlay → open directly in page-flash mode. Opening guard, same
     -- as Space / W: don't pop visel over a modal or into a focused input.
     if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
-    if self.ui._kokb_overlay then return true end
+    if Pluginaro.overlay_active(self.ui) then return true end
     if not self.ui or not self.ui.document then return true end
     if not self.ui.rolling then
         UIManager:show(InfoMessage:new{ text = _("Visel requires an EPUB.") })
@@ -415,6 +417,10 @@ function Visel:onViselPageFlash()
         return true
     end
     self.active_overlay = ov
+    -- Claim like every other open path: without it the page-flash overlay
+    -- was invisible to guards (kopad gamepad kept firing, hilite could
+    -- open a second overlay on top).
+    Pluginaro.claim_overlay(self.ui, "visel")
     UIManager:show(ov)
     UIManager:setDirty("all", "ui")
     return true

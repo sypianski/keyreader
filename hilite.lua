@@ -26,6 +26,7 @@ local TextWidget     = require("ui/widget/textwidget")
 local UIManager      = require("ui/uimanager")
 local util           = require("util")
 local _              = require("gettext")
+local Pluginaro      = require("pluginaro")
 local Screen         = Device.screen
 
 local STATUS_FACE = require("ui/font"):getFace("infofont", 14)
@@ -397,7 +398,7 @@ function Hilite:onHiliteOpen()
         self:_close_overlay()
         return true
     end
-    if self.ui._kokb_overlay then return false end
+    if Pluginaro.overlay_active(self.ui) then return false end
     if not self.ui or not self.ui.document then return false end
     if not self.ui.rolling then return false end
     local ok, ov = pcall(HiliteOverlay.new, HiliteOverlay, {
@@ -409,7 +410,7 @@ function Hilite:onHiliteOpen()
         return true
     end
     self.active_overlay = ov
-    self.ui._kokb_overlay = "hilite"
+    Pluginaro.claim_overlay(self.ui, "hilite")
     UIManager:show(ov)
     UIManager:setDirty("all", "ui")
     return true
@@ -419,7 +420,9 @@ function Hilite:_close_overlay()
     if self.active_overlay then
         UIManager:close(self.active_overlay)
         self.active_overlay = nil
-        self.ui._kokb_overlay = nil
+        -- Owner-checked release: never drops a claim held by another
+        -- family overlay (visel / kopad).
+        Pluginaro.release_overlay(self.ui, "hilite")
         UIManager:setDirty(self.ui, "ui")
     end
 end

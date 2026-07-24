@@ -618,7 +618,10 @@ local Palette = InputContainer:extend{
 -- own input once it's open); the palette's internal keys stay live because
 -- they only fire while the palette widget is top-of-stack.
 function Palette:onShowCommandPalette()
-    if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
+    -- overlay_active: family overlays (visel/hilite/kopad) are plain
+    -- widgets is_modal_active() can't see — don't pop the palette on top.
+    if Pluginaro.is_modal_active() or Pluginaro.overlay_active(self.ui)
+            or Pluginaro.input_is_active() then return false end
     if not (self.ui and self.ui.menu) then return false end
 
     local items, err = build_items(self.ui)

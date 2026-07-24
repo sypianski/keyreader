@@ -428,7 +428,10 @@ local WordSearch = InputContainer:extend{
 -- typing, Enter, Esc) stay live because they only fire while the
 -- WordSearchWidget is itself top-of-stack.
 function WordSearch:onShowWordSearch()
-    if Pluginaro.is_modal_active() or Pluginaro.input_is_active() then return false end
+    -- overlay_active: family overlays (visel/hilite/kopad) are plain
+    -- widgets is_modal_active() can't see — don't open the search on top.
+    if Pluginaro.is_modal_active() or Pluginaro.overlay_active(self.ui)
+            or Pluginaro.input_is_active() then return false end
     if not (self.ui and self.ui.document and self.ui.rolling) then return false end
 
     local screen_h = Screen:getHeight()
