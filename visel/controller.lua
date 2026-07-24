@@ -694,10 +694,6 @@ end
 -- Menu
 ----------------------------------------------------------------------
 
-function Visel:onFlushSettings()
-    self.settings:flush()
-end
-
 function Visel:getMenuItems()
     return {
         {

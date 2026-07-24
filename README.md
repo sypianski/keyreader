@@ -69,7 +69,7 @@ Five sub-controllers in one plugin entry, each independently install-able:
 - **palette** — fuzzy `Menu` over the recursively walked upper-menu tree
 - **wordsearch** — fuzzy `Menu` over `paginmapo.collect_words(doc, screen_h)` results
 - **visel** — `controller.lua` (input) + `overlay.lua` (paint) + `shape.lua` (rect helpers); shapes its highlight boxes from CRengine xpointers via `paginmapo`
-- **menupage** — runtime patches `Menu` / `TouchMenu` / `MenuItem` / `TouchMenuItem` to add `.`/`,` paging and a `☜` focus manicule with a thicker underline on the active row
+- **menupage** — runtime patches `Menu` / `TouchMenu` / `MenuItem` / `TouchMenuItem` to add `.`/`,` paging and a `☞` focus manicule with a thicker underline on the active row
 
 ## Bundled `paginmapo.lua`
 

@@ -587,11 +587,6 @@ function CommandPaletteWidget:_runAction(item)
     end
 end
 
-function CommandPaletteWidget:_run(item)
-    UIManager:close(self)
-    self:_runAction(item)
-end
-
 function CommandPaletteWidget:onClosePalette()
     UIManager:close(self)
     return true

@@ -7,7 +7,7 @@ Bundles five sub-controllers under one plugin:
   • wordsearch — fuzzy picker over visible screen words (D)
   • visel      — visual sentence/word selection on EPUB (Space)
   • menupage   — . / , page Menu and TouchMenu; smaller circular hint
-                 boxes; in-box ☜ on focus; shrunk ToC collapse arrows
+                 boxes; in-box ☞ on focus; shrunk ToC collapse arrows
 
 On load, the plugin also permanently disables the built-in crosshair text
 selector (H / StartHighlightIndicator in ReaderHighlight) — it conflicts with

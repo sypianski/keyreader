@@ -6,7 +6,6 @@ calls this overlay's methods directly.  This widget only paints itself.
 
 States:
   "picking"  — sentence highlighted, waiting for confirmation
-  "acting"   — confirmed, waiting for action (highlight/copy/dict)
   "empty"    — no sentences found on screen
 ]]
 

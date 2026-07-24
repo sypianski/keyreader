@@ -5,7 +5,7 @@ plus an across-the-board polish of the keyboard-shortcut lists:
   * Menu shortcut hint boxes are shrunk to ~60% of the reserved
     square and given a circular border with a smaller font.
   * MenuItem focus: instead of the upstream barely-visible underline
-    swap, we paint a manicule (☜) IN-PLACE of the hint letter inside
+    swap, we paint a manicule (☞) IN-PLACE of the hint letter inside
     the shortcut box.
   * TouchMenuItem gains an always-visible empty circle on its left
     edge (matching the Menu hint-box size); on focus, the same

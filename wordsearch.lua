@@ -452,7 +452,7 @@ end
 function WordSearch:getMenuItems()
     return {
         {
-            text = _("Word search  [Shift+D]"),
+            text = _("Word search  [D]"),
             callback = function() self:onShowWordSearch() end,
         },
     }
