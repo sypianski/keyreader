@@ -12,6 +12,8 @@ Colemak global shortcuts for KOReader (Reader + FileManager).
                                       U = bookmark list
                                       P = back to previous link / history
                                       H = reading history
+                                      Q = open menu
+                                      Z = open config menu
 
 In-selector actions (highlight, dict, copy, note, flash, vortuyo) live in the
 Visel controller; the palette (O) and word-search (D) live in their own
@@ -64,20 +66,10 @@ local BINDINGS = {
     KRScreenshotCorne = { key = "F22",   event = "Screenshot" },
 }
 
--- Keys to silently suppress (return true without firing any event).
--- NOTE: this only works for bindings in other active_widgets, NOT for bindings
--- registered directly on reader modules (e.g. ReaderHighlight), because UIManager
--- calls top_widget:handleEvent() BEFORE iterating active_widgets.  Those bindings
--- need to be cleared from the module's key_events table at init time (see below).
-local SUPPRESS = {}
-
 function KeyRemap:init()
     self.key_events = {}
     for name, b in pairs(BINDINGS) do
         self.key_events[name] = { { b.key } }
-    end
-    for _, key in ipairs(SUPPRESS) do
-        self.key_events["KRSuppress_" .. key] = { { key } }
     end
     self.key_events.KRFontIncrease = { { "+" } }
     self.key_events.KRFontDecrease = { { "-" } }
@@ -92,14 +84,20 @@ end
 
 local function make_handler(name)
     return function(self)
-        -- Stand down while a modal (Menu/dialog) or a focused text input
-        -- owns the keyboard — the keystroke flows on to the modal/editor.
+        -- Stand down while a modal (Menu/dialog), a family overlay
+        -- (visel/hilite/kopad — plain widgets invisible to
+        -- is_modal_active, tracked via ui._kokb_overlay) or a focused
+        -- text input owns the keyboard — the keystroke flows on to the
+        -- modal/overlay/editor.
         -- The page-turn bindings (T/A/.//,) still page menus: menupage
         -- adds ./, to the Menu's own key_events, which UIManager consults
         -- on the top-of-stack widget BEFORE reaching active_widgets, so
         -- the menu consumes them first and this guard only silences the
-        -- duplicate reader-level page turn underneath.
-        if Pluginaro.is_modal_active() or input_is_active() then return false end
+        -- duplicate reader-level page turn underneath. Keys an overlay
+        -- handles itself (its controller sits at the FRONT of
+        -- active_widgets) are likewise consumed before ever reaching us.
+        if Pluginaro.is_modal_active() or Pluginaro.overlay_active(self.ui)
+                or input_is_active() then return false end
         local b = BINDINGS[name]
         self.ui:handleEvent(Event:new(b.event, b.args))
         return true
@@ -110,21 +108,27 @@ for name, _ in pairs(BINDINGS) do
     KeyRemap["on" .. name] = make_handler(name)
 end
 
-for _, key in ipairs(SUPPRESS) do
-    KeyRemap["onKRSuppress_" .. key] = function(self)
-        if Pluginaro.is_modal_active() or input_is_active() then return false end
-        return true
-    end
+-- Q (ShowMenu) must work even when a menu/history/file-browser is on top,
+-- so it bypasses the is_modal_active() guard (only text-input focus blocks
+-- it). Family overlays (visel/hilite/kopad) are NOT bypassed: popping the
+-- menu over an overlay would leave stale geometry underneath, so Q stands
+-- down while ui._kokb_overlay is claimed.
+function KeyRemap:onKRShowMenu()
+    if input_is_active() or Pluginaro.overlay_active(self.ui) then return false end
+    self.ui:handleEvent(Event:new("ShowMenu"))
+    return true
 end
 
 function KeyRemap:onKRFontIncrease()
-    if Pluginaro.is_modal_active() or input_is_active() then return false end
+    if Pluginaro.is_modal_active() or Pluginaro.overlay_active(self.ui)
+            or input_is_active() then return false end
     self.ui:handleEvent(Event:new("ChangeSize", 1))
     return true
 end
 
 function KeyRemap:onKRFontDecrease()
-    if Pluginaro.is_modal_active() or input_is_active() then return false end
+    if Pluginaro.is_modal_active() or Pluginaro.overlay_active(self.ui)
+            or input_is_active() then return false end
     self.ui:handleEvent(Event:new("ChangeSize", -1))
     return true
 end
@@ -144,7 +148,8 @@ Z       config      M       book map
 O   palette    D   search    Space   visel]]
 
 function KeyRemap:onKRShowHints()
-    if Pluginaro.is_modal_active() or input_is_active() then return false end
+    if Pluginaro.is_modal_active() or Pluginaro.overlay_active(self.ui)
+            or input_is_active() then return false end
     UIManager:show(InfoMessage:new{ text = HINT_TEXT })
     return true
 end
