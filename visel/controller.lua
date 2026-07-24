@@ -601,7 +601,7 @@ do
     for ci = 0, 25 do
         local ch    = string.char(65 + ci)
         local lower = ch:lower()
-        if ch ~= "W" and ch ~= "J" then
+        if ch ~= "W" and ch ~= "I" then
             Visel["onViselFlash_" .. ch] = function(self)
                 if not self.active_overlay then return false end
                 if self.active_overlay.page_flash then

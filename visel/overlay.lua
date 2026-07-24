@@ -35,8 +35,8 @@ local FLASH_BUF_FACE = require("ui/font"):getFace("infofont", 20)
 --   F=highlight  D=dict  E=AI  C=yank  Y=yank  V=vortuyo  N=note
 --   T=extend    A=trim   X=delete-hl  W=word-mode  I=page-flash
 -- Colemak order leads with the left hand (one-hand reading) — safe left
--- letters first, then safe right letters.  R is free (note moved to N-only);
--- J is free (book info via keyremap fires only outside Visel).
+-- letters first, then safe right letters.  W and I are excluded
+-- (W=word-mode, I=page-flash); R and J are free.
 local LABEL_ORDERS = {
     colemak = "rsqpgzbhjlukmo",
     qwerty  = "asdfhjklertuiopzcvbnm",
