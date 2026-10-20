@@ -1,4 +1,18 @@
-# keyreader.koplugin
+<div align="center">
+  <h1>Keyreader</h1>
+  <p>Shortcuts, a command palette and selection from the keyboard.</p>
+  <p>by <a href="https://sypian.ski/">Jakub Sypiański</a> · License: AGPL-3.0</p>
+  <p>Version 0.1 · updated 24 July 2026</p>
+
+  [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+  ![Platform](https://img.shields.io/badge/platform-KOReader-brightgreen)
+</div>
+
+> **Part of the KOReader family.** Related apps:
+> [Rosetta](https://github.com/sypianski/rosetta.koplugin), a translation under the book text;
+> [Hairline](https://github.com/sypianski/hairline.koplugin), a thin progress bar at the bottom edge;
+> [KoTheme](https://github.com/sypianski/kotheme.koplugin), rounded corners and thinner borders;
+> and others.
 
 A [KOReader](https://github.com/koreader/koreader) plugin that turns an external physical keyboard into a first-class input device. Five things in one plugin:
 
@@ -10,13 +24,11 @@ A [KOReader](https://github.com/koreader/koreader) plugin that turns an external
 | **Visel** | **Space** | Vim-style visual sentence/word selection on EPUB, with highlight / copy / dictionary / AI |
 | **Menupage** | (always on) | `.`/`,` page-turn keys inside KOReader menus + a focus manicule on the active row |
 
-## Why
-
 KOReader's UI is touch-first. On a desktop, laptop, or any device with a wired/Bluetooth keyboard, that means lifting your hands off the keys to mouse-click or tap menus. Keyreader makes the keyboard the primary interface — everything reachable through paging keys, fuzzy search, and visual selection without leaving the home row.
 
 ## Install
 
-Drop `keyreader.koplugin/` into KOReader's `plugins/` directory:
+Copy the files of this repository into a folder named `keyreader.koplugin/` (the name must end in `.koplugin`) inside KOReader's `plugins/` directory:
 
 | Platform | Path |
 |---|---|
@@ -27,7 +39,9 @@ Drop `keyreader.koplugin/` into KOReader's `plugins/` directory:
 
 Restart KOReader.
 
-## Key bindings (Colemak layout)
+## What it does
+
+The plugin has five parts: key remap, command palette, word search, Visel and Menupage. The key bindings are below.
 
 ### Global (reader + file manager)
 
@@ -61,7 +75,9 @@ The built-in **H** crosshair selector (`StartHighlightIndicator`) is permanently
 | **Shift+G** | highlight + note |
 | **Esc** | cancel |
 
-## How it works
+## Technical notes
+
+### How it works
 
 Five sub-controllers in one plugin entry, each independently install-able:
 
@@ -71,16 +87,41 @@ Five sub-controllers in one plugin entry, each independently install-able:
 - **visel** — `controller.lua` (input) + `overlay.lua` (paint) + `shape.lua` (rect helpers); shapes its highlight boxes from CRengine xpointers via `paginmapo`
 - **menupage** — runtime patches `Menu` / `TouchMenu` / `MenuItem` / `TouchMenuItem` to add `.`/`,` paging and a `☞` focus manicule with a thicker underline on the active row
 
-## Bundled `paginmapo.lua`
+### Bundled `paginmapo.lua`
 
 This plugin vendors `paginmapo.lua` (Ido for "page-map") — a 411-line CRengine helper that extracts visible words with screen positions and xpointer anchors. It is also used by the sibling plugins kopad, marjenoti, and the assistant. Each ships its own copy so they remain runtime-independent.
 
 If you maintain a fork or copy and edit `paginmapo.lua` here, keep it identical to the upstream copies in those plugins.
 
-## Compatibility
+### Compatibility
 
 Tested with KOReader 2026.03 on desktop Linux with a US-Colemak external keyboard. Most bindings are layout-agnostic (`.`, `,`, Space, arrows); the letter bindings (T, A, L, K, …) presume Colemak — remap inside `keyremap.lua` for QWERTY.
 
-## License
+## How this was made
 
-[AGPL-3.0](LICENSE). Matches KOReader.
+Keyreader was written largely by Claude, working from my specifications and
+under my direction ("vibe coding"). I reviewed and tested the results, but
+the code has not had an independent audit. Treat it as you would any young
+project and report what you find.
+
+## Feedback
+
+Keyreader is a young project. If something breaks, behaves oddly or is missing, tell me:
+
+<!-- feedback-form: https://sypian.ski/uwagi/?app=keyreader -->
+- [Open an issue on GitHub](https://github.com/sypianski/keyreader.koplugin/issues/new). Bug reports, ideas and questions are all fine there; include your KOReader version, your keyboard layout and the version of Keyreader (0.1).
+- Or email jakub.sypianski@gmail.com.
+
+## Support
+
+Keyreader is free. If it is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sypianski).
+
+## License and credits
+
+Keyreader is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE).
+
+Keyreader matches KOReader's license. It vendors `paginmapo.lua`, a CRengine word-extraction helper that is shared with the sibling plugins (see Technical notes).
+
+---
+
+<p align="center">Keyreader · <a href="https://sypian.ski/">Jakub Sypiański</a> · AGPL-3.0</p>
