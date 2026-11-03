@@ -1484,7 +1484,18 @@ function ViselOverlay:_do_dict()
     if word == "" then self:_msg("nothing selected"); return end
     local dict = self.ui.dictionary
     if not dict then self:_msg("dictionary unavailable"); return end
-    dict:onLookupWord(word, false, s.sboxes, self.ui.highlight)
+    -- Plugins that hook the dictionary popup (Vortpaf) read the looked-up
+    -- occurrence from highlight.selected_text, which a tap/hold would have
+    -- set but this path does not.  Publish it for the duration of the
+    -- synchronous popup setup, then drop it so it cannot go stale.
+    local rh = self.ui.highlight
+    if rh and not rh.selected_text then
+        rh.selected_text = s
+        UIManager:nextTick(function()
+            if rh.selected_text == s then rh.selected_text = nil end
+        end)
+    end
+    dict:onLookupWord(word, false, s.sboxes, rh)
 end
 
 -- Dismiss the resolved panel (after flash-resolve or a Vortuyo lookup)
