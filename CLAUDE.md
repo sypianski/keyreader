@@ -54,6 +54,40 @@ Understanding almost any change requires knowing how these sub-controllers actua
 
 **This file is vendored.** Identical copies live in the sibling plugins kopad, marjenoti, and the assistant, so each stays runtime-independent. If you edit `paginmapo.lua` here, keep it byte-identical to the upstream copies — do not let it drift.
 
+## Coordination with the plugin family (pluginaro)
+
+keyreader is the **host** of the family's integrations. Sibling repos: `kopad` (gamepad),
+`marjenoti`, `textolimiti`, `kotheme`, `frontespico`; each is its own GitHub repo and carries
+the same rules in its own `CLAUDE.md`.
+
+| Extension | Provider | Direction | Where here |
+|---|---|---|---|
+| `visel.ext.kopad.gamepad_select` | kopad | visel `provide`s `is_active()`, `move(dir)`, `extend(dir)`, `close()`; kopad calls them from gamepad events | `visel/controller.lua` (`Pluginaro.provide`, in `init`) |
+| `visel.ext.marjenoti.note_jump` | marjenoti | marjenoti's registration carries `get_targets({ui, doc})` → array of xpointers; visel reads it on **N** in picking mode | `Visel:_note_jump` |
+
+Overlay claims (`ui._kokb_overlay`): `visel` and `hilite`; kopad claims `kopad`. Open an overlay
+only after `Pluginaro.overlay_active(self.ui)` is false, claim on open, release on close.
+The toggles live in the Keyreader menu → *Extensions* (`build_ext_menu`, visel rows prefixed `visel: `).
+
+Rules (the pad side is spelled out in kopad's `CLAUDE.md`):
+
+1. **No plugin `require`s another.** Contact goes through `pluginaro` and the overlay claim only.
+2. **Opt-in and absence-tolerant.** `default_enabled = false`; a registration or `provide` without a
+   counterpart must be harmless, and a missing/failed method must leave today's behaviour untouched.
+3. **The pad contract is public.** `is_active` / `move` / `extend` / `close` and their arguments are
+   called by kopad; do not rename them or change their meaning. Add capabilities as *new optional
+   methods*; kopad routes to them in a separate commit. Keep them mapped onto the same handlers the
+   keyboard path uses (`onViselMovePrev`, `onViselTrim`, `onViselEsc`, …) so RTL / word-mode / word-walk
+   branching stays in one place.
+4. **visel stays button-agnostic.** Name provided methods after actions (`move`, `extend`), never after
+   pad buttons — which button does what is kopad's business (`padmap`), not visel's.
+5. **Contract changes touch both repos** — name the other repo's commit in each commit message.
+6. `pluginaro.lua`, `paginmapo.lua`, `llm.lua` are vendored: edit the canonical copy in
+   `koreader-konfig` `lib/` and run `bin/sync-*.fish`, never the local file.
+
+Working copies: develop in `~/utensili/koreader/keyreader`; `~/modi/koreader/koplugins/keyreader.koplugin`
+is a submodule checkout of the same repo used for deployment — pull there after pushing, do not commit there.
+
 ## Conventions
 
 - **Colemak assumption:** letter bindings (`T A L K E J M U P H S B` …) presume a US-Colemak layout; layout-agnostic keys (`.` `,` Space, arrows) are the exception. QWERTY remap happens in `keyremap.lua:BINDINGS`. Adding/changing a global shortcut = edit that table (handlers are generated from it via `make_handler`).

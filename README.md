@@ -87,6 +87,15 @@ Five sub-controllers in one plugin entry, each independently install-able:
 - **visel** — `controller.lua` (input) + `overlay.lua` (paint) + `shape.lua` (rect helpers); shapes its highlight boxes from CRengine xpointers via `paginmapo`
 - **menupage** — runtime patches `Menu` / `TouchMenu` / `MenuItem` / `TouchMenuItem` to add `.`/`,` paging and a `☞` focus manicule with a thicker underline on the active row
 
+### Integrations with other plugins
+
+Keyreader cooperates with sibling plugins through `pluginaro` (`pluginaro.lua`, vendored here), a small opt-in registry. Every integration is **off by default** and switched on in keyreader's menu under *Extensions*; if the other plugin is missing, nothing changes.
+
+- **[kopad](https://github.com/sypianski/kopad.koplugin)** (gamepad) — "visel: Steer also with gamepad (kopad)". While the visel overlay is open, kopad's D-pad / L-stick move the selection, the bumpers extend / trim it and **B** closes it. Visel exposes the same actions as its keys; kopad decides which button does what.
+- **[marjenoti](https://github.com/sypianski/marjenoti.koplugin)** (margin notes) — "visel: Skok do notatek marjenoti". In visel's sentence picking mode **N** jumps to the next margin note on the page instead of adding a note.
+
+Only one overlay (visel, hilite, or kopad's selection) owns the screen at a time; the others stand down until it closes. The contracts and rules for adding an integration are in [`CLAUDE.md`](CLAUDE.md).
+
 ### Bundled `paginmapo.lua`
 
 This plugin vendors `paginmapo.lua` (Ido for "page-map") — a 411-line CRengine helper that extracts visible words with screen positions and xpointer anchors. It is also used by the sibling plugins kopad, marjenoti, and the assistant. Each ships its own copy so they remain runtime-independent.
