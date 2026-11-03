@@ -93,7 +93,7 @@ function ViselOverlay:init()
     self.flash_buf      = ""   -- typed prefix for flash search
     self.flash_candidates = nil -- indices into word_items (word flash) or raw_words (page flash)
     self.resolved_word        = nil -- original-case text of the just-resolved word, shown centred on the 2nd line
-    self.resolved_definition  = nil -- definition/gloss for resolved word; takes over the 2nd line when set
+    self.resolved_definition  = nil -- "✓ saved" marker once the gloss is on the margin; takes over the 2nd line when set
     self._vortuyo_token       = nil  -- per-lookup cancel/rollback record (Escape discards, Enter/Space keeps)
     self.resolved_loading     = false -- true while a Vortuyo gloss is being generated (animated dots next to word)
     self._loading_frame       = 0    -- 0..3, current dot count for the loading animation
@@ -1602,15 +1602,12 @@ function ViselOverlay:_do_vortuyo()
     -- lands (cache hits clear it immediately; AI generation animates while
     -- the subprocess request is in flight).
     self.resolved_loading    = true
-    -- Hide the margin gloss for this word until the overlay is dismissed —
-    -- the second line is its temporary home while the user is still inside Visel.
-    self._suppressed_vortuyo_words = self._suppressed_vortuyo_words or {}
-    table.insert(self._suppressed_vortuyo_words, word)
-    -- Every Vortuyo-side call is pcalled.  suppress() and the lookup chain
-    -- touch the DB, run a margin scan, and (on cache miss) schedule an HTTP
-    -- call.  A single failure anywhere there must NOT crash the reader;
-    -- the overlay stays open and the user can dismiss with Esc.
-    pcall(function() vortuyo:suppress(word) end)
+    -- The gloss appears on the margin as soon as the lookup lands; the second
+    -- line only confirms it ("✓ saved"), so nothing jumps when the overlay
+    -- closes.  The lookup chain touches the DB, runs a margin scan and (on
+    -- cache miss) schedules an HTTP call; every call here is pcalled, because
+    -- a single failure must NOT crash the reader — the overlay stays open and
+    -- the user can dismiss with Esc.
     self:_start_loading_anim()
     pcall(function() self:_refresh() end)
     -- Per-lookup cancel/rollback record.  Escape calls _cancel_vortuyo,
@@ -1627,7 +1624,8 @@ function ViselOverlay:_do_vortuyo()
             pcall(function()
                 self_ref.resolved_loading = false   -- stop the dots animation
                 if gloss and gloss ~= "" then
-                    self_ref.resolved_definition = gloss
+                    -- The gloss itself is on the margin now (vortpaf draws it).
+                    self_ref.resolved_definition = "\xE2\x9C\x93 saved"
                 end
                 self_ref:_refresh()
             end)
@@ -1687,21 +1685,11 @@ function ViselOverlay:_do_vortuyo_delete()
     })
 end
 
--- Called by the controller just before the overlay closes, so the margin
--- glosses reappear in their usual spot.
+-- Called by the controller just before the overlay closes.
 function ViselOverlay:_will_dismiss()
     -- Stop any in-flight loading animation so its timer doesn't keep
     -- refreshing after the overlay is gone.
     self.resolved_loading = false
-    if self._suppressed_vortuyo_words then
-        local vortuyo = self.ui and self.ui.vortpaf
-        if vortuyo and vortuyo.unsuppress then
-            for _, w in ipairs(self._suppressed_vortuyo_words) do
-                vortuyo:unsuppress(w)
-            end
-        end
-        self._suppressed_vortuyo_words = nil
-    end
 end
 
 function ViselOverlay:_do_ai()
