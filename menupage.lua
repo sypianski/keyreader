@@ -4,10 +4,6 @@ plus an across-the-board polish of the keyboard-shortcut lists:
 
   * Menu shortcut hint boxes are shrunk to ~60% of the reserved
     square and given a circular border with a smaller font.
-  * A menu with `hide_shortcut_letters` (set by kopad on BookList) gets
-    the same box without the letter or its white backdrop: the hand
-    below keeps its slot, the covers stay clean. `Menu.shortcut_box_manicule`
-    tells that plugin this mode is available.
   * MenuItem focus: instead of the upstream barely-visible underline
     swap, we paint a manicule (☞) IN-PLACE of the hint letter inside
     the shortcut box.
@@ -94,12 +90,7 @@ end
 -- Build the bare shortcut letter. The inner FrameContainer is retained
 -- (bordersize/radius zeroed) so the focus paint hook can still find
 -- it via the SHORTCUT_BOX_TAG and overdraw with the manicule.
--- `hidden` (a menu's `hide_shortcut_letters`, set by a pad plugin that
--- has no use for the letters) keeps the box but paints neither the
--- letter nor the white backdrop: the manicule still has its slot on
--- focus, a cover in the mosaic is not covered by a white square.
-local function build_shortcut_box(outer_dimen, key, hidden)
-    if hidden then key = "" end
+local function build_shortcut_box(outer_dimen, key)
     local outer_h = outer_dimen.h
     local box_size = math.floor(outer_h * BOX_RATIO)
     local box_dimen = Geom:new{ w = box_size, h = box_size }
@@ -114,7 +105,7 @@ local function build_shortcut_box(outer_dimen, key, hidden)
     local frame = FrameContainer:new{
         padding = 0,
         bordersize = 0,
-        background = (not hidden) and Blitbuffer.COLOR_WHITE or nil,
+        background = Blitbuffer.COLOR_WHITE,
         dimen = box_dimen,
         CenterContainer:new{
             dimen = box_dimen,
@@ -396,14 +387,8 @@ function M.install()
     -- CenterContainer-wrapped circle keeps the row layout identical
     -- (the outer dimen matches the caller's reserved square).
     Menu.getItemShortCutIcon = function(self, dimen, key, style)
-        return build_shortcut_box(dimen, key, self.hide_shortcut_letters)
+        return build_shortcut_box(dimen, key)
     end
-    -- Contract with kopad's keyhints.lua: this flag says the focus
-    -- manicule lives in the shortcut box, so letters can be hidden by
-    -- `hide_shortcut_letters` (a field of a Menu class or instance)
-    -- without turning the shortcuts off -- which would take the
-    -- manicule away with them. Absent flag = a stock KOReader.
-    rawset(Menu, "shortcut_box_manicule", true)
 
     -- Upstream onSelectByShortCut opens the matching row immediately.
     -- We want shortcut keys to be a focus jump only — the user can

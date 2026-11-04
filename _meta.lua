@@ -10,5 +10,5 @@ return {
 • Visel — vim-style visual sentence/word selection on EPUB, with highlight / copy / dict (default: Space).
 • Menupage — . / , page through Menu and TouchMenu; ☞ + thick underline on the focused item.]]),
     author = "Jakub",
-    version = "0.1.3",
+    version = "0.1.4",
 }
